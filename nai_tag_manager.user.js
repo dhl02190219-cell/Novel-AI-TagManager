@@ -1,11 +1,13 @@
 // ==UserScript==
-// @name         NovelAI Tag Manager (V17 - Sync Fix)
+// @name         NovelAI Tag Manager
 // @namespace    http://tampermonkey.net/
 // @version      17.0
 // @description  실시간 입력 동기화 버그 수정 + 순서 변경 모드 + 태그 백업 + 요약 모드 통합
 // @author       Gemini
 // @match        https://novelai.net/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=novelai.net
+// @updateURL    https://raw.githubusercontent.com/dhl02190219-cell/Novel-AI-TagManager/main/nai_tag_manager.user.js
+// @downloadURL  https://raw.githubusercontent.com/dhl02190219-cell/Novel-AI-TagManager/main/nai_tag_manager.user.js
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @run-at       document-end
