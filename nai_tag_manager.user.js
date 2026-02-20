@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         NovelAI Tag Manager
+// @name         NovelAI Tag Manager (V18 - Import/Export)
 // @namespace    http://tampermonkey.net/
-// @version      17.0
-// @description  실시간 입력 동기화 버그 수정 + 순서 변경 모드 + 태그 백업 + 요약 모드 통합
+// @version      18.0
+// @description  txt 백업 파일 불러오기 기능 추가 + 실시간 동기화 + 드래그 순서 변경 + 요약 모드 통합
 // @author       Gemini
 // @match        https://novelai.net/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=novelai.net
@@ -94,10 +94,44 @@
     `;
     document.head.appendChild(style);
 
+    // === 숨겨진 파일 입력창 (불러오기 용도) ===
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.txt';
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+
+    fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const importedData = JSON.parse(event.target.result);
+                // 데이터 유효성 검사 (메인, 외형 등이 존재하는지 확인)
+                if (importedData && typeof importedData === 'object' && Array.isArray(importedData.main)) {
+                    if (confirm('📂 파일을 불러오면 현재 저장된 태그가 모두 [삭제]되고 파일 내용으로 덮어씌워집니다.\n\n계속하시겠습니까?')) {
+                        savedData = importedData;
+                        GM_setValue(STORAGE_KEY, savedData);
+                        renderUI();
+                        alert('✨ 태그 목록을 성공적으로 불러왔습니다!');
+                    }
+                } else {
+                    alert('⚠️ 올바른 백업 파일(novelai_tags_backup.txt)이 아닙니다.');
+                }
+            } catch (err) {
+                alert('⚠️ 파일을 읽는 중 오류가 발생했습니다. 백업 파일이 손상되었거나 올바르지 않습니다.');
+            }
+            fileInput.value = ''; // 같은 파일을 다시 선택할 수 있도록 초기화
+        };
+        reader.readAsText(file);
+    });
+
     // === 버튼 생성 ===
     const toggleBtn = document.createElement('button');
     toggleBtn.id = 'nai-tag-toggle';
-    toggleBtn.textContent = 'Tag Manager V17';
+    toggleBtn.textContent = 'Tag Manager V18';
     toggleBtn.style.top = btnState.top;
     if (btnState.left !== 'auto') toggleBtn.style.left = btnState.left;
     if (btnState.right !== 'auto') toggleBtn.style.right = btnState.right;
@@ -140,6 +174,7 @@
         <div class="ntm-header" id="ntm-drag-header">
             <span class="ntm-title">:: Tag Manager</span>
             <div>
+                <button class="ntm-ctrl-btn" id="ntm-load-file-btn" title="태그 불러오기 (txt 파일)">📂</button>
                 <button class="ntm-ctrl-btn" id="ntm-save-file-btn" title="태그 백업 (다운로드)">💾</button>
                 <button class="ntm-ctrl-btn" id="ntm-min-btn" title="요약 모드">－</button>
                 <button class="ntm-ctrl-btn" id="ntm-close-btn" title="닫기">✕</button>
@@ -176,6 +211,12 @@
     // === 이벤트 핸들러 ===
     document.getElementById('ntm-close-btn').onclick = toggleUI;
 
+    // ★ 파일 불러오기 버튼 연결
+    document.getElementById('ntm-load-file-btn').onclick = () => {
+        fileInput.click(); // 숨겨놓은 input type="file" 강제 클릭
+    };
+
+    // 파일 저장(백업) 버튼
     document.getElementById('ntm-save-file-btn').onclick = () => {
         const dataStr = JSON.stringify(savedData, null, 2);
         const blob = new Blob([dataStr], {type: "text/plain;charset=utf-8"});
@@ -336,7 +377,6 @@
             const handleInsert = (e) => {
                 e.preventDefault(); e.stopPropagation();
                 
-                // ★ V17 핵심 수정: 현재 저장된 최신 데이터를 가져옴 (클로저 버그 픽스)
                 const currentItem = savedData[currentCategory][originalIndex];
                 const latestName = currentItem.name || '이름 없음';
                 const latestTags = currentItem.tags || '';
